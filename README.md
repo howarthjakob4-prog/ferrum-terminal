@@ -21,8 +21,16 @@ python3 ferrum_terminal.py
 On Windows PowerShell: `py ferrum_terminal.py`
 
 That's it — no pip installs. You get the gold shield banner,
-**PERMISSION LOCK: ON**, and the `ferrum>` prompt. Type a message
-to chat, or a `/command`. `/help` lists them all.
+**PERMISSION LOCK: ON**, then it asks **"Which model do you want
+to pick?"** — Ferrum Onyx/Rune/Talon/Flicker (local), Ferrum Apex
+6.1 (private/locked, unselectable), and GPT/Claude/Muse/Grok/
+Gemini/DeepSeek/GPT-OSS (bring your own key). Pick a number or
+name, confirm `Use <model>? yes/no`, or press Enter to keep the
+current model. `/models` reopens the picker, `/model` shows the
+current one, and the prompt shows it too: `ferrum [Onyx]>`.
+Only the selected model ID is saved (`ferrum_model.json`) — never
+keys; provider keys are environment-only and never printed.
+Key-needed models say so honestly instead of faking replies.
 
 ## This terminal (v0.4, text terminal only)
 
@@ -62,6 +70,8 @@ to chat, or a `/command`. `/help` lists them all.
 
 ```text
 /help                this list
+/models              pick a model (number/name, then yes/no)
+/model               show current model
 /workspace <folder>  ask owner permission, then list files (read-only)
 /read <file>         show first 200 lines -- approved workspace only
 /permissions         list approved workspace folders
@@ -84,12 +94,13 @@ to chat, or a `/command`. `/help` lists them all.
 their gates. Ferrum Apex 6.1 sits private/locked inside until it
 earns its unlock; weights never ship, never loose.
 
-**Coming to Ferrum Terminal too** (roadmap — not wired in this
-version yet): the model families from Spark Terminal — **GPT,
-Claude, Muse, Grok, Gemini, DeepSeek, and GPT-OSS** — bring your
-own keys (BYOK). Your key stays yours: encrypted, owner-only, only
-ever spends for you. Listing a model is not access; hosted models
-need your own paid provider key.
+The model families from Spark Terminal — **GPT, Claude, Muse,
+Grok, Gemini, DeepSeek, and GPT-OSS** — are in the boot picker
+now, bring your own keys (BYOK). Provider chat wiring is next;
+until then a selected provider model honestly says key needed
+instead of faking a reply. Your key stays yours: environment-only,
+never stored or printed here. Listing a model is not access;
+hosted models need your own paid provider key.
 
 ## Containment
 

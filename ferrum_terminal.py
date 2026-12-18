@@ -138,6 +138,121 @@ def trust_scope_text(folder):
 AUDIT_FILE = SCRIPT_DIR / "ferrum_audit.log"
 OLLAMA_URL = "http://127.0.0.1:11434"
 MODEL = os.environ.get("FERRUM_MODEL", "llama3.2")
+MODEL_FILE = SCRIPT_DIR / "ferrum_model.json"
+
+# Model picker. Ferrum models run local (Ollama); provider families are
+# BYOK and key-needed -- listing is not access. Keys are env-only
+# (OPENAI_API_KEY, ANTHROPIC_API_KEY, META_API_KEY, XAI_API_KEY,
+# GEMINI_API_KEY, DEEPSEEK_API_KEY), never stored or printed here.
+# Only the selected model ID is persisted, in ferrum_model.json.
+MODELS = [
+    {"id": "onyx", "name": "Onyx", "kind": "ferrum",
+     "note": "Ferrum model, local"},
+    {"id": "rune", "name": "Rune", "kind": "ferrum",
+     "note": "Ferrum model, local"},
+    {"id": "talon", "name": "Talon", "kind": "ferrum",
+     "note": "Ferrum model, local"},
+    {"id": "flicker", "name": "Flicker", "kind": "ferrum",
+     "note": "Ferrum mascot model, local"},
+    {"id": "ferrum-apex-6.1", "name": "Ferrum Apex 6.1",
+     "kind": "locked", "note": "PRIVATE / LOCKED -- unselectable"},
+    {"id": "gpt", "name": "GPT (OpenAI)", "kind": "byok",
+     "env": "OPENAI_API_KEY", "note": "bring your own key"},
+    {"id": "claude", "name": "Claude (Anthropic)", "kind": "byok",
+     "env": "ANTHROPIC_API_KEY", "note": "bring your own key"},
+    {"id": "muse", "name": "Muse (Meta)", "kind": "byok",
+     "env": "META_API_KEY", "note": "bring your own key"},
+    {"id": "grok", "name": "Grok (xAI)", "kind": "byok",
+     "env": "XAI_API_KEY", "note": "bring your own key"},
+    {"id": "gemini", "name": "Gemini (Google)", "kind": "byok",
+     "env": "GEMINI_API_KEY", "note": "bring your own key"},
+    {"id": "deepseek", "name": "DeepSeek", "kind": "byok",
+     "env": "DEEPSEEK_API_KEY", "note": "bring your own key"},
+    {"id": "gpt-oss", "name": "GPT-OSS", "kind": "byok",
+     "env": "OPENAI_API_KEY", "note": "bring your own key / local"},
+]
+CURRENT = {"model": None}
+
+
+def load_current_model():
+    try:
+        data = json.loads(MODEL_FILE.read_text(encoding="utf-8"))
+        mid = data.get("model")
+        for m in MODELS:
+            if m["id"] == mid and m["kind"] != "locked":
+                return m
+    except Exception:
+        pass
+    return MODELS[0]
+
+
+def save_current_model(model):
+    try:
+        MODEL_FILE.write_text(json.dumps({"model": model["id"]}),
+                              encoding="utf-8")
+    except Exception:
+        pass
+
+
+def pick_model():
+    """Boot / /models picker. Pick number or name, Enter keeps
+    current, then explicit yes/no confirmation."""
+    current = CURRENT["model"] or load_current_model()
+    print(f"\n{WHITE}{BOLD}Which model do you want to pick?{RESET}")
+    for i, m in enumerate(MODELS, 1):
+        mark = f" {GREEN}(current){RESET}" if m["id"] == current["id"] else ""
+        lock = f" {RED}[LOCKED]{RESET}" if m["kind"] == "locked" else ""
+        print(f"  {GOLD}{i:2}{RESET}. {m['name']}{lock}  "
+              f"{GRAY}{m['note']}{RESET}{mark}")
+    print(f"{GRAY}Type a number or name, or press Enter to keep "
+          f"{current['name']}.{RESET}")
+    try:
+        choice = input(f"{GOLD}model>{RESET} ").strip().lower()
+    except (EOFError, KeyboardInterrupt):
+        choice = ""
+    if not choice:
+        CURRENT["model"] = current
+        print(f"{GREEN}Keeping {current['name']}.{RESET}")
+        return current
+    picked = None
+    if choice.isdigit() and 1 <= int(choice) <= len(MODELS):
+        picked = MODELS[int(choice) - 1]
+    else:
+        for m in MODELS:
+            if choice in (m["id"], m["name"].lower()):
+                picked = m
+                break
+    if picked is None:
+        print(f"{RED}No model matches '{choice}'. "
+              f"Keeping {current['name']}. /models reopens the picker.{RESET}")
+        CURRENT["model"] = current
+        return current
+    if picked["kind"] == "locked":
+        audit("/models", False, "apex-locked")
+        print(f"{RED}Ferrum Apex 6.1 is private and locked -- "
+              f"unselectable until r12 scoring gates pass and the "
+              f"director's verdict. Weights never ship. "
+              f"Keeping {current['name']}.{RESET}")
+        CURRENT["model"] = current
+        return current
+    try:
+        answer = input(f"{GOLD}Use {picked['name']}? yes/no>{RESET} "
+                       ).strip().lower()
+    except (EOFError, KeyboardInterrupt):
+        answer = ""
+    if answer != "yes":
+        print(f"{GRAY}No -- keeping {current['name']}.{RESET}")
+        CURRENT["model"] = current
+        return current
+    CURRENT["model"] = picked
+    save_current_model(picked)
+    audit("/models", True, picked["id"])
+    print(f"{GREEN}Model set: {picked['name']}.{RESET}")
+    if picked["kind"] == "byok":
+        print(f"{GRAY}Key needed: set {picked['env']} in your "
+              f"environment. Listing is not access; chat stays "
+              f"honest until a key is wired.{RESET}")
+    return picked
 
 # Paths that are always blocked, approved workspace or not.
 SENSITIVE_PARTS = {
@@ -402,7 +517,8 @@ def banner(tasks, perms):
     print(f"{WHITE}{BOLD}  WORKSPACES{RESET}   {GRAY}{len(perms)} approved   /workspace <folder>  /read <file>  /permissions{RESET}")
     print(f"{WHITE}{BOLD}  PLAYGROUND{RESET}   {GRAY}chat, /plan <task>, /roles, /usage, /apex status{RESET}")
     print(f"{WHITE}{BOLD}  KNOWLEDGE{RESET}    {GRAY}/help for every command{RESET}")
-    print(f"{WHITE}{BOLD}  SETTINGS{RESET}     {GRAY}model: {MODEL} (env FERRUM_MODEL)   /revoke <n>   /quit{RESET}")
+    cur = CURRENT["model"]["name"] if CURRENT["model"] else "not picked yet"
+    print(f"{WHITE}{BOLD}  SETTINGS{RESET}     {GRAY}model: {cur}   /models pick   /model current   /revoke <n>   /quit{RESET}")
     print(f"{GOLD_DIM}" + "-" * 64 + RESET)
     print(f"{GRAY}Type a message, or a /command. /help lists them all.{RESET}")
 
@@ -411,6 +527,8 @@ def show_help():
     print(f"""
 {WHITE}{BOLD}Commands{RESET}
   {GOLD}/help{RESET}                this list
+  {GOLD}/models{RESET}              pick a model (number/name, then yes/no)
+  {GOLD}/model{RESET}               show current model
   {GOLD}/workspace <folder>{RESET}  ask owner permission, then list files (read-only)
   {GOLD}/read <file>{RESET}         show first 200 lines -- approved workspace only
   {GOLD}/permissions{RESET}         list approved workspace folders
@@ -544,11 +662,14 @@ def main():
     tasks = load_tasks()
     perms = load_permissions()
     USAGE["started_at"] = now_iso()
+    CURRENT["model"] = load_current_model()
     banner(tasks, perms)
+    pick_model()
 
     while True:
         try:
-            raw = input(f"\n{GOLD}ferrum>{RESET} ")
+            cur = CURRENT["model"]["name"] if CURRENT["model"] else "?"
+            raw = input(f"\n{GOLD}ferrum [{cur}]>{RESET} ")
         except (EOFError, KeyboardInterrupt):
             print(f"\n{GRAY}Bye.{RESET}")
             break
@@ -579,6 +700,14 @@ def main():
                 break
             elif cmd == "/help":
                 show_help()
+            elif cmd == "/models":
+                pick_model()
+            elif cmd == "/model":
+                cur = CURRENT["model"] or load_current_model()
+                print(f"Current model: {cur['name']} ({cur['note']})")
+                if cur["kind"] == "byok":
+                    print(f"{GRAY}Key needed: {cur['env']} env var. "
+                          f"Listing is not access.{RESET}")
             elif cmd == "/workspace":
                 perms = cmd_workspace(arg, perms)
             elif cmd == "/read":
@@ -652,6 +781,15 @@ def main():
                 print(f"{RED}Unknown command {cmd}. /help lists them all.{RESET}")
             continue
 
+        cur = CURRENT["model"]
+        if cur and cur["kind"] == "byok":
+            reply = (f"{cur['name']} is selected but not wired yet -- "
+                     f"key needed ({cur['env']}). I won't fake a reply. "
+                     f"Pick a Ferrum model with /models for local chat, "
+                     f"or set your key when provider wiring lands.")
+            USAGE["chars_out"] += len(reply)
+            print(f"\n{WHITE}{BOLD}Ferrum:{RESET} {reply}")
+            continue
         reply = ollama_reply(text)
         if reply is None:
             reply = offline_reply(text)

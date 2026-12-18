@@ -4,6 +4,15 @@ Every change names the boundary it protects. Clean-room Ferrum
 code only — ideas studied from other terminals' public changelogs,
 no code, text, or assets copied.
 
+## Boot model picker — 2026-12-17
+- On boot the terminal asks "Which model do you want to pick?"
+  Ferrum Onyx/Rune/Talon/Flicker local, Apex private/locked
+  unselectable, GPT/Claude/Muse/Grok/Gemini/DeepSeek/GPT-OSS
+  BYOK key-needed. Pick number/name, explicit yes/no confirm,
+  Enter keeps current. `/models` reopens, `/model` shows current,
+  prompt shows current. Boundary: only model ID persisted, keys
+  env-only never stored/printed, no fake provider replies.
+
 ## Text terminal only — 2026-12-17
 - Public repo now shows the CLI/computer terminal only: real
   terminal screenshot at the top of the README, features and
