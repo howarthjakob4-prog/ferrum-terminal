@@ -1,8 +1,10 @@
 # Ferrum Terminal
 
-Ferrum's AI development terminal — clean-room, original Ferrum code,
-layout, and art. Python standard library only, runs on your own
-computer, binds `127.0.0.1` only.
+Ferrum's AI development terminal — a real computer terminal.
+Clean-room, original Ferrum code and art. One Python file,
+standard library only, runs in your own terminal window.
+
+![Ferrum Terminal — the CLI terminal, gold shield banner, ferrum> prompt, /apex status and /help](cli-terminal.png)
 
 > ⚠ Ferrum is not affiliated with or endorsed by OpenAI, Anthropic,
 > xAI, Google, DeepSeek, Meta, or other model providers. Company and
@@ -13,43 +15,74 @@ computer, binds `127.0.0.1` only.
 ## Run it
 
 ```bash
-python3 ferrum_ui.py        # graphical UI v0.5 (local web window)
-python3 ferrum_terminal.py  # text terminal v0.4
+python3 ferrum_terminal.py
 ```
 
-On Windows: `py ferrum_ui.py`
+On Windows PowerShell: `py ferrum_terminal.py`
 
-## What it does today (v0.5 UI / v0.4 text)
+That's it — no pip installs. You get the gold shield banner,
+**PERMISSION LOCK: ON**, and the `ferrum>` prompt. Type a message
+to chat, or a `/command`. `/help` lists them all.
 
-- **Roles** — Director (boss, shutdown command, final verdict),
-  Owner (their computer, their on/off say — owner switch starts OFF,
-  typed `yes` to turn ON, instant OFF), Operator (contained,
-  audit log, kill switch). `/roles` shows it plainly.
-- **Voice** — shield-mic input and spoken replies via your browser's
-  speech features. Ferrum code sends no audio anywhere; recognition
-  may be processed by your browser's speech service, stated in the UI.
-- **Hands OFF by default** — mouse control is opt-in, owner typed
-  `yes`, session only, big STOP, fully audit-logged.
-- **Workspace trust** — approving a folder approves only that folder
-  and files directly inside it. Grants never widen. Credential,
-  token, password, browser, and `.ssh` paths are always blocked.
-- **Owner policy** — optional `ferrum_policy.json`; malformed policy
-  fails closed. Pre-tool deny hooks checked before actions.
+## This terminal (v0.4, text terminal only)
+
+- **Banner + `ferrum>` prompt** — INBOX / WORKSPACES / PLAYGROUND /
+  KNOWLEDGE / SETTINGS lines, open-task and approved-folder counts,
+  current model name, all in the terminal window.
+- **Permission lock, default deny** — no file access outside an
+  approved workspace folder. Approving a folder takes an explicit
+  typed `yes` in this terminal, and approves only that folder and
+  files directly inside it; grants never widen. Browser
+  history/cookies, AppData, `.ssh`, and credential/token/password
+  files are always blocked, even inside a workspace. No browser
+  access, no shell commands, no coding or changing project files.
+  Every file access is audit-logged (path and allowed/denied only —
+  never contents or secrets).
+- **Chat** — replies come from a local Ollama model on your own
+  computer (`127.0.0.1:11434`, model set by `FERRUM_MODEL`) when
+  one is running. No local model = it says so plainly and turns
+  your request into a task plan instead of faking a reply. No
+  network except that optional localhost Ollama.
+- **Roles** — `/roles` shows who decides what: Director (boss,
+  shutdown command, final verdict), Owner (their computer, their
+  on/off say), Operator (contained, audit log, kill switch).
+- **`/apex status`** — Ferrum Apex 6.1 is Ferrum's own model,
+  **private and locked**. Read-only status: no weights here, no
+  model call, no network. `/apex unlock-test` is denied until
+  scoring gates pass plus the director's verdict, and the attempt
+  is audit-logged. `/apex shutdown` is the director's shutdown
+  command, typed confirmation required.
+- **Owner policy** — optional `ferrum_policy.json`; malformed
+  policy fails closed. Pre-tool deny hooks are checked before
+  actions.
 - **`/usage`** — session messages/chars/token estimate, honestly
   labeled. No paid model connected = 0 billed.
-- **`/apex status`** — Ferrum Apex 6.1 is Ferrum's own model,
-  **private and locked**. Weights never ship, never loose. Unlock
-  requires scoring gates plus the director's verdict; currently
-  denied, attempts audit-logged.
-- **Tools panel** — Blender / Roblox Studio / Unreal Engine 5 cards,
-  honestly **not connected**; Connect saves a plan only, launches
-  nothing.
+
+## Commands (`/help`)
+
+```text
+/help                this list
+/workspace <folder>  ask owner permission, then list files (read-only)
+/read <file>         show first 200 lines -- approved workspace only
+/permissions         list approved workspace folders
+/revoke <n>          remove approval n
+/plan <task>         numbered plan template for a task
+/roles               who decides what: Director / Owner / Operator
+/usage               session messages/chars/token estimate (0 billed)
+/apex status         Ferrum Apex 6.1 status (read-only, no weights here)
+/apex unlock-test    contained server test request (denied until gates+verdict)
+/apex shutdown       the director's shutdown command (typed confirmation)
+/inbox               list saved tasks
+/task <text>         save a task to the Inbox
+/done <n>            mark task n done
+/quit                exit
+```
 
 ## Models — new Ferrum models land here
 
 **New Ferrum models will be added here** as they are built and pass
 their gates. Ferrum Apex 6.1 sits private/locked inside until it
-earns its unlock.
+earns its unlock; weights never ship, never loose.
 
 **Coming to Ferrum Terminal too** (roadmap — not wired in this
 version yet): the model families from Spark Terminal — **GPT,
@@ -67,8 +100,12 @@ only. Kill session first, app shutdown last.
 
 ## Honest limits
 
-- Early version (v0.5): no paid model is connected in this build,
-  tools are not connected, Hands is a guarded test wiggle.
+- Early version (v0.4 text terminal): read-only by design — it
+  lists and reads approved files, it does not code, run shell
+  commands, or change project files.
+- Chat needs a local Ollama model on your computer; without one
+  it plans instead of replying. No paid model is connected in
+  this build.
 - Usage numbers are estimates, not bills.
 - Clean-room: ideas studied from other terminals' public
   changelogs; no code, text, assets, icons, or UI copied from

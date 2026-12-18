@@ -4,6 +4,13 @@ Every change names the boundary it protects. Clean-room Ferrum
 code only — ideas studied from other terminals' public changelogs,
 no code, text, or assets copied.
 
+## Text terminal only — 2026-12-17
+- Public repo now shows the CLI/computer terminal only: real
+  terminal screenshot at the top of the README, features and
+  commands for `ferrum_terminal.py` only, graphical UI file
+  removed from this repo. Boundary: what people see is the
+  terminal that actually runs — no window-version claims.
+
 ## UI v0.5 / text v0.4 — 2026-12-17
 - `/usage` session panel (messages, chars, ~token estimate).
   Boundary: honest accounting — no paid model connected means
